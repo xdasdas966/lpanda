@@ -1,0 +1,506 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<script src="index.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>$LPANDA — Claim Airdrop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐼</text></svg>">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#0f0c1a;
+    --bg2:#0b1020;
+    --neon1:#7effc8;
+    --neon2:#7b64ff;
+    --accent:#ff5ca8;
+    --glass: rgba(255,255,255,0.06);
+    --card: rgba(255,255,255,0.03);
+  }
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  body{background:linear-gradient(120deg,var(--bg1),var(--bg2)); color:#e6f7ff; overflow-x:hidden;}
+
+/* ---------- full-screen animated particle canvas ---------- */
+#canvas-bg{ position:fixed; inset:0; z-index:0; }
+
+/* ---------- hero ---------- */
+header.hero{position:relative; min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:48px 20px; z-index:2;}
+.hero-inner{max-width:1200px; width:100%; display:grid; grid-template-columns: 520px 1fr; gap:28px; align-items:center; margin-top:20px;}
+@media (max-width:900px){ .hero-inner{grid-template-columns:1fr; padding:20px;} }
+
+.logo-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center; gap:18px;}
+.glitch {
+position:relative;
+font-family: 'Orbitron', sans-serif;
+font-size:64px;
+letter-spacing:4px;
+color:var(--neon1);
+text-transform:uppercase;
+line-height:1;
+filter:drop-shadow(0 6px 20px rgba(123,100,255,0.18));
+}
+.glitch::before, .glitch::after{
+content:attr(data-text);
+position:absolute; left:0; top:0;
+mix-blend-mode: screen;
+}
+.glitch::before{ transform:translateX(-6px) skewX(-8deg); color:var(--neon2); opacity:0.8; clip-path:polygon(0 0,100% 0,100% 45%,0 50%); animation:glitch-anim-1 2.2s infinite linear; }
+.glitch::after{ transform:translateX(6px) skewX(8deg); color:var(--accent); opacity:0.75; clip-path:polygon(0 60%,100% 55%,100% 100%,0 100%); animation:glitch-anim-2 2.8s infinite linear; }
+@keyframes glitch-anim-1 { 0%{transform:translateX(-6px) skewX(-8deg)} 50%{transform:translateX(-2px) skewX(-2deg)} 100%{transform:translateX(-6px) skewX(-8deg)} }
+@keyframes glitch-anim-2 { 0%{transform:translateX(6px) skewX(8deg)} 40%{transform:translateX(10px) skewX(12deg)} 100%{transform:translateX(6px) skewX(8deg)} }
+
+.tagline{font-size:18px; color:rgba(255,255,255,0.85); max-width:520px; margin:0 auto;}
+.cta-row{margin-top:20px; display:flex; gap:14px; justify-content:center; align-items:center; flex-wrap:wrap;}
+.btn{
+display:inline-flex; align-items:center; gap:10px; padding:14px 20px; border-radius:12px;
+text-decoration:none; color:#081018; font-weight:700; cursor:pointer; border:none;
+box-shadow: 0 6px 30px rgba(0,0,0,0.5), 0 0 24px rgba(0,0,0,0.15);
+transform:translateZ(0);
+}
+.btn-claim{ background: linear-gradient(90deg,var(--neon1),var(--accent)); }
+.btn-explore{ background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); color:#dfefff; border:1px solid rgba(255,255,255,0.06); }
+
+/* ---------- rotating 3D coin ---------- */
+.coin-wrap{display:flex; justify-content:center; align-items:center; perspective:1000px;}
+.coin{
+width:420px; height:420px; border-radius:50%; position:relative; transform-style:preserve-3d;
+animation:spin 10s linear infinite, wobble 6s ease-in-out infinite;
+box-shadow: 0 12px 60px rgba(0,0,0,0.6), inset 0 2px 30px rgba(255,255,255,0.03);
+}
+@keyframes spin { from{transform:rotateY(0deg)} to{transform:rotateY(360deg)} }
+@keyframes wobble { 0%{transform:rotateY(0) rotateZ(0)} 50%{transform:rotateY(180deg) rotateZ(2deg)} 100%{transform:rotateY(360deg) rotateZ(0)} }
+
+.coin .face{
+position:absolute; inset:0; border-radius:50%; display:flex; align-items:center; justify-content:center; backface-visibility:hidden;
+background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.06), rgba(0,0,0,0.3)), linear-gradient(135deg, rgba(123,100,255,0.12), rgba(126,255,200,0.06));
+border: 6px solid rgba(255,255,255,0.06);
+overflow:hidden;
+}
+.coin .face.front{ transform: translateZ(30px); }
+.coin .rim{
+position:absolute; inset:6px; border-radius:50%; display:block; pointer-events:none;
+background: conic-gradient(from 90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.06));
+filter:blur(0.3px);
+}
+.panda-svg{ width:60%; height:60%; transform:translateZ(40px) rotateX(8deg); filter: drop-shadow(0 12px 30px rgba(0,0,0,0.6)); }
+
+.coin .engrave{
+position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; padding-bottom:34px; font-family: 'Orbitron', sans-serif; font-weight:700; letter-spacing:2px; color:rgba(255,255,255,0.65);
+transform: translateZ(20px);
+}
+
+/* ---------- sections ---------- */
+.glass { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); border-radius:16px; padding:22px; border:1px solid rgba(255,255,255,0.04); box-shadow: 0 8px 30px rgba(10,10,20,0.5); }
+section{ z-index:2; position:relative; padding:48px 20px; max-width:1100px; margin:0 auto; }
+.split { display:grid; grid-template-columns: 1fr 1fr; gap:22px; align-items:center; }
+@media (max-width:900px){ .split{grid-template-columns:1fr;} }
+
+.stats{ display:flex; gap:14px; justify-content:center; margin-top:18px; flex-wrap:wrap; }
+.stat{ min-width:140px; padding:18px; border-radius:12px; background:var(--card); text-align:center; }
+.stat h3{ margin:0;font-family: 'Orbitron', sans-serif; color:var(--neon1); font-size:20px; }
+.stat p{ margin:8px 0 0;color:rgba(255,255,255,0.85); font-size:14px; }
+
+/* ---------- neon ticker ---------- */
+.ticker{ width:100%; overflow:hidden; white-space:nowrap; border-radius:10px; padding:12px 18px; margin:20px 0; background:linear-gradient(90deg, rgba(0,0,0,0.2), rgba(255,255,255,0.02)); border:1px solid rgba(255,255,255,0.03); }
+.ticker .marquee{ display:inline-block; animation:marquee 16s linear infinite; font-weight:700; font-family: 'Orbitron',sans-serif; color:var(--neon2); }
+@keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-100%)} }
+
+/* ---------- roadmap ---------- */
+.roadmap { display:grid; gap:12px; margin-top:14px; }
+.roadmap .step{ display:flex; gap:12px; align-items:flex-start; background:var(--card); padding:16px; border-radius:10px; border-left:6px solid var(--neon2); }
+.roadmap .step strong{ display:block; font-family: 'Orbitron', sans-serif; color:var(--accent); }
+
+/* ---------- footer ---------- */
+footer{ padding:30px 20px; text-align:center; color:rgba(255,255,255,0.6); border-top:1px dashed rgba(255,255,255,0.03); }
+
+/* ---------- modal (claim form) ---------- */
+.modal-back{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9; background: linear-gradient(180deg, rgba(2,6,23,0.6), rgba(2,6,23,0.8)); }
+.modal{ width:min(620px,94%); background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:22px; border-radius:14px; border:1px solid rgba(255,255,255,0.04); box-shadow:0 20px 60px rgba(2,6,23,0.7); }
+.modal h3{ font-family: 'Orbitron', sans-serif; margin-bottom:8px; }
+.modal .row{ display:flex; gap:10px; margin-top:12px; }
+.modal input, .modal select{ flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#fff; outline:none; }
+.close-x{ position:absolute; right:18px; top:18px; cursor:pointer; font-weight:700; color:#fff; }
+
+/* ---------- claim result ---------- */
+.claim-ok{ background:linear-gradient(90deg,var(--neon1),var(--accent)); padding:14px; border-radius:12px; color:#081018; font-weight:700; margin-top:12px; }
+
+/* ---------- micro-interactions ---------- */
+.pulse{ animation: pulse 2s infinite; }
+@keyframes pulse { 0%{transform:scale(1)} 50%{transform:scale(1.04)} 100%{transform:scale(1)} }
+
+/* small responsive improvements */
+@media (max-width:520px){
+.glitch { font-size:36px; }
+.coin{ width:280px; height:280px; }
+} </style>
+
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="logo-wrap">
+      <div class="glitch" data-text="$LPANDA"> $LPANDA </div>
+      <p class="tagline">Panda power airdrop — claim your free $LPANDA and join the Panda Army. One-time claim per wallet. Limited pool.</p>
+
+```
+  <div class="cta-row">
+<button class="btn btn-claim pulse" onclick="window.startConnect()">Claim Airdrop</button>
+    <a class="btn btn-explore" href="#roadmap">Explore Roadmap</a>
+  </div>
+
+  <div class="ticker" aria-hidden>
+    <div class="marquee">AIRDROP LIVE: ✦ Eligible wallets: first 10,000 • Fair claim • No KYC • DYOR ✦ &nbsp; • &nbsp; TG: @LPANDA •</div>
+  </div>
+
+  <div class="stats" role="list">
+    <div class="stat glass"><h3>1,000,000,000</h3><p>Total Supply</p></div>
+    <div class="stat glass"><h3>10,000</h3><p>Airdrop Pool</p></div>
+    <div class="stat glass"><h3>1/1</h3><p>One claim per wallet</p></div>
+  </div>
+</div>
+
+<div class="coin-wrap">
+  <div class="coin" aria-hidden>
+    <div class="face front">
+      <svg class="panda-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Panda">
+        <defs>
+          <radialGradient id="g1" cx="30%" cy="25%">
+            <stop offset="0%" stop-color="#fff"/>
+            <stop offset="100%" stop-color="#e8f8f0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="100" cy="100" r="90" fill="url(#g1)"/>
+        <!-- panda face -->
+        <g transform="translate(0,6)">
+          <ellipse cx="68" cy="92" rx="18" ry="26" fill="#0b0b0b"/>
+          <ellipse cx="132" cy="92" rx="18" ry="26" fill="#0b0b0b"/>
+          <circle cx="100" cy="110" r="26" fill="#fff"/>
+          <circle cx="96" cy="104" r="6" fill="#0b0b0b"/>
+          <circle cx="104" cy="104" r="6" fill="#0b0b0b"/>
+          <path d="M90 118 q10 12 20 0" stroke="#0b0b0b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g>
+        <!-- coin rim shine -->
+        <g opacity="0.12"><circle cx="100" cy="100" r="98" fill="none" stroke="#fff" stroke-width="6"/></g>
+      </svg>
+      <div class="engrave">LPANDA • AIRDROP</div>
+      <div class="rim"></div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</header>
+
+<section id="about">
+  <div class="glass split">
+    <div>
+      <h2 style="font-family: 'Orbitron'; color:var(--neon2); margin-bottom:8px;">About the Airdrop</h2>
+      <p style="color:#dff7ee;">The $LPANDA airdrop distributes tokens from a limited pool to early community members. Claim is one-time per wallet. This page simulates the claim flow — connect your wallet or paste your address to claim. Real claims require an on-chain transaction signed by your wallet and backend verification.</p>
+
+```
+  <div style="margin-top:14px;">
+    <a class="btn btn-explore" href="#community">Join Telegram</a>
+    <a class="btn btn-explore" href="#tokenomics" style="margin-left:10px">See Tokenomics</a>
+  </div>
+</div>
+<div>
+  <div class="glass" style="padding:16px;">
+    <h3 style="font-family:'Orbitron'; color:var(--neon1); margin:0 0 8px 0;">Eligibility & Rules</h3>
+    <ul style="margin:0;padding-left:18px;">
+      <li>One claim per wallet (enforced by backend)</li>
+      <li>Limited pool — first-come, first-served</li>
+      <li>No KYC. Do not share private keys.</li>
+    </ul>
+  </div>
+</div>
+```
+
+  </div>
+</section>
+
+<section id="tokenomics">
+  <h2 style="text-align:center; font-family:'Orbitron'; color:var(--neon1);">Tokenomics</h2>
+  <div class="glass" style="margin-top:18px">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px;">
+      <div class="card">
+        <h3 style="font-family:'Orbitron'; color:var(--neon2)">Total Supply</h3>
+        <p>1,000,000,000 $LPANDA</p>
+      </div>
+      <div class="card">
+        <h3 style="font-family:'Orbitron'; color:var(--neon2)">Airdrop Pool</h3>
+        <p>10,000,000 $LPANDA</p>
+      </div>
+      <div class="card">
+        <h3 style="font-family:'Orbitron'; color:var(--neon2)">Tax</h3>
+        <p>0.1% buy / 0.1% sell</p>
+      </div>
+      <div class="card">
+        <h3 style="font-family:'Orbitron'; color:var(--neon2)">Distribution</h3>
+        <p>Vesting may apply</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap" style="padding-bottom:60px;">
+  <h2 style="text-align:center; font-family:'Orbitron'; color:var(--accent);">Roadmap</h2>
+  <div class="roadmap">
+    <div class="step">
+      <div style="width:10px; height:10px; background:var(--neon1); border-radius:50%; margin-top:6px;"></div>
+      <div>
+        <strong>Phase 1</strong>
+        <div>Airdrop launch • Fair distribution • Liquidity locked</div>
+      </div>
+    </div>
+    <div class="step">
+      <div style="width:10px; height:10px; background:var(--neon2); border-radius:50%; margin-top:6px;"></div>
+      <div>
+        <strong>Phase 2</strong>
+        <div>Community events • CMC/CoinGecko listings</div>
+      </div>
+    </div>
+    <div class="step">
+      <div style="width:10px; height:10px; background:var(--accent); border-radius:50%; margin-top:6px;"></div>
+      <div>
+        <strong>Phase 3</strong>
+        <div>NFT mint • Staking • Partnerships</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="community">
+  <div class="glass" style="text-align:center;">
+    <h2 style="font-family:'Orbitron'; color:var(--neon2)">Community & Social</h2>
+    <p>Follow the Panda Army across socials, claim your airdrop, and participate in memetic rewards.</p>
+    <div style="margin-top:14px;">
+      <a class="btn btn-explore" href="https://t.me/LPANDA" target="_blank">Telegram</a>
+      <a class="btn btn-explore" href="https://twitter.com/LPANDA" target="_blank" style="margin-left:8px;">X / Twitter</a>
+      <a class="btn btn-explore" href="https://dexscreener.com" target="_blank" style="margin-left:8px;">Chart</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div style="max-width:900px;margin:0 auto;">
+    <div style="display:flex; justify-content:center; gap:12px; margin-bottom:10px;">
+      <small>Contract: <code style="background:#071420;padding:6px 8px;border-radius:6px;">0x000...DEADBEEF</code></small>
+    </div>
+    <div style="font-size:13px;">© <span id="year"></span> $LPANDA — Airdrop page demo. This is not financial advice. DYOR.</div>
+  </div>
+</footer>
+
+<!-- Claim Modal -->
+
+<div class="modal-back" id="modal">
+  <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div style="position:relative;">
+      <div class="close-x" id="close-modal">✕</div>
+      <h3 id="modal-title">Claim Your $LPANDA Airdrop</h3>
+      <p style="margin:6px 0 0 0;color:rgba(255,255,255,0.75)">Paste your wallet address or connect your wallet. This demo performs a local eligibility check and simulates a successful claim. For a real airdrop the claim must be verified & executed on-chain by your wallet.</p>
+
+```
+  <div class="row" style="margin-top:12px;">
+    <input id="wallet" placeholder="Paste wallet address (0x... or Solana pubkey)" />
+    <button id="connect" class="btn btn-explore" style="min-width:120px">Connect</button>
+  </div>
+
+  <div style="display:flex; gap:10px; margin-top:12px;">
+    <button class="btn btn-claim" id="do-claim">Claim Now</button>
+    <button class="btn btn-explore" id="check-elig">Check Eligibility</button>
+  </div>
+
+  <div id="result" style="margin-top:12px; font-size:13px; color:rgba(255,255,255,0.85)"></div>
+
+  <div style="margin-top:14px; font-size:12px; color:rgba(255,255,255,0.6);">
+    <strong>Security:</strong> never paste your private key or seed phrase. Only paste public wallet addresses.
+  </div>
+
+</div>
+```
+
+  </div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+document.getElementById('year').textContent = new Date().getFullYear();
+
+const modal = document.getElementById('modal');
+const openBtn = document.getElementById('open-claim');
+const closeModal = document.getElementById('close-modal');
+openBtn.onclick = ()=> { modal.style.display='flex'; document.getElementById('result').textContent=''; };
+closeModal.onclick = ()=> modal.style.display='none';
+window.onclick = e => { if(e.target === modal) modal.style.display='none'; };
+
+/* Simple deterministic "eligibility" and allocation function
+   - This is a front-end demo only (no on-chain claim).
+   - Real airdrop requires backend verification and an on-chain transaction.
+   - We compute a simple hash-like score from the address string to determine an "allocation" so results are deterministic per address.
+*/
+function scoreAddress(addr){
+  // normalize
+  const s = (addr||'').trim();
+  if(!s) return 0;
+  let acc = 0;
+  for(let i=0;i<s.length;i++){
+    acc = (acc*31 + s.charCodeAt(i)) >>> 0;
+  }
+  return acc;
+}
+
+function allocationFor(addr){
+  const s = scoreAddress(addr);
+  // return an allocation between 100 and 5000 tokens (example)
+  const poolMin = 100;
+  const poolMax = 5000;
+  const mx = poolMax - poolMin;
+  const val = (s % (mx+1)) + poolMin;
+  return val;
+}
+
+function isValidAddress(addr){
+  if(!addr) return false;
+  const s = addr.trim();
+  // basic heuristics: ethereum-like (0x...) or solana-like (44 chars base58)
+  if(/^0x[a-fA-F0-9]{40}$/.test(s)) return true;
+  if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)) return true; // rough base58 check
+  return false;
+}
+
+/* UI actions */
+document.getElementById('check-elig').onclick = ()=>{
+  const addr = document.getElementById('wallet').value.trim();
+  const res = document.getElementById('result');
+  if(!isValidAddress(addr)){
+    res.innerHTML = '<span style="color:#ffb3c6">Enter a valid public wallet address to check eligibility.</span>';
+    return;
+  }
+  const alloc = allocationFor(addr);
+  res.innerHTML = `<div class="claim-ok">✅ Eligible! Estimated allocation: <strong>${alloc.toLocaleString()} $LPANDA</strong></div><div style="margin-top:8px;">This is an estimate. Final allocation and claim execution require on-chain confirmation.</div>`;
+};
+
+document.getElementById('do-claim').onclick = ()=>{
+  const addr = document.getElementById('wallet').value.trim();
+  const res = document.getElementById('result');
+  if(!isValidAddress(addr)){
+    res.innerHTML = '<span style="color:#ffb3c6">Please enter a valid public wallet address before claiming.</span>';
+    return;
+  }
+
+  // simulate "already claimed" by using a simple localStorage set keyed by address
+  const key = 'lpanda_claimed_' + addr;
+  if(localStorage.getItem(key)){
+    res.innerHTML = '<span style="color:#ffd9b3">This wallet address has already claimed its airdrop.</span>';
+    return;
+  }
+
+  // simulate eligibility check (could be replaced by an API call)
+  const alloc = allocationFor(addr);
+
+  // mark claimed locally (demo only)
+  localStorage.setItem(key, JSON.stringify({claimed: true, amount: alloc, ts: Date.now()}));
+
+  // show success and a fake "claim ID"
+  const claimId = 'CLAIM-' + (Math.floor(Math.random()*900000)+100000);
+  res.innerHTML = `<div class="claim-ok">🎉 Claim successful! You received <strong>${alloc.toLocaleString()} $LPANDA</strong></div>
+                   <div style="margin-top:8px; font-size:13px;">Claim ID: <code style="background:#071420;padding:6px 8px;border-radius:6px;color:#081018">${claimId}</code></div>
+                   <div style="margin-top:8px; font-size:12px; color:rgba(255,255,255,0.75);">Note: This demo simulates a claim. For real distribution your wallet must sign a transaction and a backend must record & transfer tokens on-chain.</div>`;
+};
+
+/* Connect button: placeholder to demonstrate wallet connect UX */
+document.getElementById('connect').onclick = ()=>{
+  const field = document.getElementById('wallet');
+  // For demo, just fill with a fake address pattern
+  const sample = '0x' + Array.from({length:40}).map(()=> 'abcdef0123456789'[Math.floor(Math.random()*16)]).join('');
+  field.value = sample;
+  document.getElementById('result').innerHTML = '<span style="color:#dff7ee">Connected (demo). Wallet address filled. Press "Check Eligibility" or "Claim Now".</span>';
+};
+
+/* ---------- background particle system ---------- */
+const canvas = document.getElementById('canvas-bg');
+const ctx = canvas.getContext('2d');
+let w = canvas.width = innerWidth;
+let h = canvas.height = innerHeight;
+const particles = [];
+const PALETTE = ['#7effc8','#7b64ff','#ff5ca8','#fff6b1'];
+
+function rand(min,max){return Math.random()*(max-min)+min;}
+function initParticles(){
+  particles.length=0;
+  const count = Math.floor((w*h)/6000);
+  for(let i=0;i<count;i++){
+    particles.push({
+      x: Math.random()*w,
+      y: Math.random()*h,
+      r: rand(0.6,3.6),
+      vx: rand(-0.2,0.6),
+      vy: rand(-0.1,0.1),
+      col: PALETTE[Math.floor(Math.random()*PALETTE.length)],
+      life: rand(60,400)
+    });
+  }
+}
+function resize(){ w=canvas.width=innerWidth; h=canvas.height=innerHeight; initParticles(); }
+addEventListener('resize', resize);
+initParticles();
+
+let t=0;
+function draw(){
+  ctx.clearRect(0,0,w,h);
+  // radial vignette
+  const g = ctx.createLinearGradient(0,0,w,h);
+  g.addColorStop(0,'rgba(10,8,20,0.18)'); g.addColorStop(1,'rgba(2,6,23,0.6)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+
+  // draw particles
+  for(let p of particles){
+    p.x += p.vx + Math.sin(t*0.002+p.r)*0.3;
+    p.y += p.vy + Math.cos(t*0.003+p.r)*0.2;
+    p.life--;
+    if(p.x> w+20) p.x=-20;
+    if(p.x<-20) p.x=w+20;
+    if(p.y> h+20) p.y=-20;
+    if(p.y<-20) p.y=h+20;
+    if(p.life<0){ p.x=Math.random()*w; p.y=Math.random()*h; p.life = rand(60,400); }
+    ctx.beginPath();
+    ctx.fillStyle = p.col;
+    ctx.globalAlpha = 0.75;
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  // animated neon streaks
+  for(let i=0;i<4;i++){
+    ctx.beginPath();
+    ctx.moveTo((Math.sin(t*0.001+i)*w/2)+w/2,0);
+    ctx.bezierCurveTo(w*0.8, h*0.2, w*0.2, h*0.8, (Math.cos(t*0.001+i)*w/2)+w/2,h);
+    ctx.lineWidth = 2 + i*0.6;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = PALETTE[i];
+    ctx.globalAlpha = 0.022 + i*0.01;
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  t++;
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* small accessibility pulse reduction */
+if(window.matchMedia('(prefers-reduced-motion)').matches){
+  document.querySelectorAll('.pulse').forEach(e=> e.style.animation='none');
+  canvas.style.display='none';
+}
+</script>
+
+</body>
+</html>
